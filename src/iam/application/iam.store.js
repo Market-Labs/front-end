@@ -86,8 +86,14 @@ export const useIamStore = defineStore('iam', {
       catch { this.users = []; this.error = 'No se pudo cargar usuarios desde la API.'; }
       finally { this.loading = false; }
     },
-    async createUser() { throw new Error('backend-feature-unavailable:collaborators'); },
-    async updateUser() { throw new Error('backend-feature-unavailable:collaborators'); },
+    async createUser(payload) {
+      const user = await iamApi.createMember(payload);
+      this.users.push(user);
+    },
+    async updateUser(id, changes) {
+      const updated = await iamApi.updateMember(id, changes);
+      this.users = this.users.map(user => user.id === id ? updated : user);
+    },
     async logout() {
       clearSessionToken();
       setApiUser(null);

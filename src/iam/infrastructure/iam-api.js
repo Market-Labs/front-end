@@ -21,6 +21,16 @@ export class IamApi extends BaseApi {
     return UserAssembler.toEntity(response.data);
   }
 
+  async createMember({ name, email, password, accessLevel }) {
+    const response = await this.http.post(`${apiEndpoints.users}/members`, { name, email, password, accessLevel });
+    return UserAssembler.toEntity(response.data);
+  }
+
+  async updateMember(id, { accessLevel, status }) {
+    const response = await this.http.patch(`${apiEndpoints.users}/members/${id}`, { accessLevel, status });
+    return UserAssembler.toEntity(response.data);
+  }
+
   async getUsers() {
     const response = await this.http.get(apiEndpoints.users);
     return response.data.map(UserAssembler.toEntity);

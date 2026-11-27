@@ -279,7 +279,7 @@
       "saveError": "Could not save the client. Please try again."
     },
     "iam": {
-      "backendUsersReadOnly": "The current API lists users; creating and editing collaborators are not yet available.",
+      "loadError": "Could not load users.",
       "eyebrow": "Users",
       "title": "Users, roles and permissions",
       "description": "View and manage your minimarket users.",

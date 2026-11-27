@@ -8,9 +8,9 @@
       </div>
       <div v-if="canManageUsers" class="header-actions">
         <pv-button :label="$t('page.iam.editUser')" icon="pi pi-user-edit" outlined :disabled="!editableUsers.length" @click="openUserForm" />
-        <pv-button v-if="isFirebaseMode" :label="$t('page.iam.newUser')" icon="pi pi-user-plus" @click="openCreateForm" />
+        <pv-button :label="$t('page.iam.newUser')" icon="pi pi-user-plus" @click="openCreateForm" />
       </div>
-      <p>{{ $t('page.iam.backendUsersReadOnly') }}</p>
+      <p v-if="iamStore.error" class="form-error" role="alert">{{ $t('page.iam.loadError') }}</p>
     </div>
 
     <pv-dialog v-model:visible="showCreateForm" modal :header="$t('page.iam.newUser')" :style="{ width: '520px' }">
@@ -25,7 +25,7 @@
         </label>
         <label>
           {{ $t('auth.password') }}
-          <pv-input-text v-model="createForm.password" type="password" autocomplete="new-password" required minlength="6" />
+          <pv-input-text v-model="createForm.password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" />
         </label>
         <label>
           {{ $t('page.iam.role') }}
@@ -52,8 +52,7 @@
         <div class="form-row">
           <label>
             {{ $t('page.iam.role') }}
-            <pv-select v-if="isFirebaseMode" v-model="userForm.accessLevel" :options="accessOptions" option-label="label" option-value="value" :placeholder="$t('page.iam.selectRole')" />
-            <pv-select v-else v-model="userForm.role" :options="roleOptions" :placeholder="$t('page.iam.selectRole')" />
+            <pv-select v-model="userForm.accessLevel" :options="accessOptions" option-label="label" option-value="value" :placeholder="$t('page.iam.selectRole')" />
           </label>
           <label>
             {{ $t('common.status') }}
@@ -82,7 +81,7 @@
         <pv-column field="email" :header="$t('page.iam.email')" />
         <pv-column :header="$t('page.iam.role')">
           <template #body="{ data }">
-            {{ isFirebaseMode ? accessLabel(data.accessLevel) : data.roles[0] }}
+            {{ accessLabel(data.accessLevel) }}
           </template>
         </pv-column>
         <pv-column :header="$t('common.status')">
@@ -100,13 +99,12 @@ import { computed, reactive, ref, onMounted, watch } from 'vue';
 import { useIamStore } from '../../application/iam.store.js';
 import { useSearchFilter } from '../../../shared/application/use-search-filter.js';
 import { useI18n } from 'vue-i18n';
-const isFirebaseMode = false;
 
 const iamStore = useIamStore();
 const { t } = useI18n();
 const visibleUsers = computed(() => iamStore.users);
-const editableUsers = computed(() => visibleUsers.value.filter((user) => user.createdBy && user.id !== iamStore.currentUser?.id));
-const canManageUsers = computed(() => false);
+const editableUsers = computed(() => visibleUsers.value.filter((user) => user.accessLevel !== 'owner' && user.id !== iamStore.currentUser?.id));
+const canManageUsers = computed(() => iamStore.isAdmin);
 const filteredUsers = useSearchFilter(() => visibleUsers.value);
 const showUserForm = ref(false);
 const showCreateForm = ref(false);
@@ -121,28 +119,24 @@ const accessOptions = computed(() => [
 ]);
 const accessRole = (value) => ['owner', 'administrator'].includes(value) ? 'administrator' : 'collaborator';
 const accessLabel = (value) => t(`auth.access.${accessRole(value)}`);
-const roleOptions = computed(() => [...new Set(visibleUsers.value.flatMap((user) => user.roles))]);
 const statusOptions = computed(() => [
   { label: t('status.active'), value: 'active' },
   { label: t('status.inactive'), value: 'inactive' },
 ]);
 const userForm = reactive({
   userId: null,
-  role: null,
   accessLevel: 'collaborator',
   status: 'active',
 });
 const selectedUser = computed(() => editableUsers.value.find((user) => user.id === userForm.userId));
 
 watch(selectedUser, (user) => {
-  userForm.role = user?.roles?.[0] || null;
   userForm.accessLevel = accessRole(user?.accessLevel);
   userForm.status = user?.status || 'active';
 });
 
 const openUserForm = () => {
   userForm.userId = null;
-  userForm.role = null;
   userForm.accessLevel = 'collaborator';
   userForm.status = 'active';
   formError.value = '';
@@ -160,7 +154,7 @@ const openCreateForm = () => {
 
 const saveNewUser = async () => {
   if (!createForm.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createForm.email)
-    || createForm.password.length < 6) {
+    || createForm.password.length < 8 || createForm.password.length > 128) {
     createError.value = t('common.invalidForm');
     return;
   }
@@ -171,31 +165,21 @@ const saveNewUser = async () => {
     createForm.password = '';
     showCreateForm.value = false;
   } catch (error) {
-    createError.value = error.code === 'auth/email-already-in-use'
-      ? t('page.iam.emailInUse')
-      : error.message === 'provisioning-cleanup-required'
-        ? t('page.iam.cleanupRequired') : t('common.errorSaving');
+    createError.value = error.response?.status === 409 ? t('page.iam.emailInUse') : t('common.errorSaving');
   } finally {
     creating.value = false;
   }
 };
 
 const saveUser = async () => {
-  if (!selectedUser.value || (isFirebaseMode
-    ? !['administrator', 'collaborator'].includes(userForm.accessLevel)
-    : !roleOptions.value.includes(userForm.role)) || !['active', 'inactive'].includes(userForm.status)) {
+  if (!selectedUser.value || !['administrator', 'collaborator'].includes(userForm.accessLevel) || !['active', 'inactive'].includes(userForm.status)) {
     formError.value = t('common.invalidForm');
     return;
   }
   saving.value = true;
   formError.value = '';
   try {
-    if (isFirebaseMode) {
-      await iamStore.updateUser(selectedUser.value.id, { status: userForm.status, accessLevel: userForm.accessLevel });
-    } else {
-      const matchingRole = iamStore.users.find((user) => user.roles.includes(userForm.role));
-      await iamStore.updateUser(selectedUser.value.id, { roles: [userForm.role], status: userForm.status, permissions: matchingRole?.permissions || [] });
-    }
+    await iamStore.updateUser(selectedUser.value.id, { status: userForm.status, accessLevel: userForm.accessLevel });
     showUserForm.value = false;
   } catch {
     formError.value = t('common.errorSaving');
@@ -206,7 +190,7 @@ const saveUser = async () => {
 
 const summaryCards = computed(() => [
   { label: 'page.iam.activeUsers', value: visibleUsers.value.filter((user) => user.status === 'active').length, icon: 'pi pi-users' },
-  { label: 'page.iam.definedRoles', value: isFirebaseMode ? accessOptions.value.length : roleOptions.value.length, icon: 'pi pi-id-card' },
+  { label: 'page.iam.definedRoles', value: accessOptions.value.length, icon: 'pi pi-id-card' },
   { label: 'page.iam.keyPermissions', value: new Set(visibleUsers.value.flatMap((user) => user.permissions)).size, icon: 'pi pi-shield' },
 ]);
 

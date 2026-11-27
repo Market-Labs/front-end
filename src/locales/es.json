@@ -279,7 +279,7 @@
       "saveError": "No se pudo guardar el cliente. Inténtalo de nuevo."
     },
     "iam": {
-      "backendUsersReadOnly": "La API actual permite consultar usuarios; la creación y edición de colaboradores aún no están disponibles.",
+      "loadError": "No se pudieron cargar los usuarios.",
       "eyebrow": "Usuarios",
       "title": "Usuarios, roles y permisos",
       "description": "Consulta y gestiona los usuarios de tu minimarket.",
