@@ -29,7 +29,7 @@
           <span class="avatar">{{ userInitials }}</span>
           <span>
             <strong>{{ iamStore.userName }}</strong>
-            <small>{{ iamStore.userRole }}</small>
+            <small>{{ $t(iamStore.isAdmin ? 'auth.access.administrator' : 'auth.access.collaborator') }}</small>
           </span>
           <i class="pi pi-ellipsis-v"></i>
         </button>
