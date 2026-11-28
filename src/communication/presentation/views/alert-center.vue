@@ -8,13 +8,13 @@
       </div>
       <div class="header-actions">
         <pv-button :label="iamStore.isSupplier ? $t('option.clients') : $t('page.alerts.viewSuppliers')" icon="pi pi-users" severity="secondary" @click="router.push(iamStore.isSupplier ? '/clients' : '/suppliers')" />
-        <pv-button :label="$t('page.alerts.unread', { count: communicationStore.unreadCount })" icon="pi pi-bell" />
+        <pv-button :label="$t('page.alerts.unread', { count: unreadCount })" icon="pi pi-bell" />
       </div>
     </div>
 
     <div class="message-list">
       <article v-for="message in filteredMessages" :key="message.id" :class="{ unread: !message.read }">
-        <button type="button" class="star-button" :aria-label="$t(message.starred ? 'page.alerts.removeStar' : 'page.alerts.addStar', { subject: message.subject })" :aria-pressed="message.starred" @click="communicationStore.toggleStarred(message.id)">
+        <button type="button" class="star-button" :aria-label="$t(message.starred ? 'page.alerts.removeStar' : 'page.alerts.addStar', { subject: message.subject })" :aria-pressed="message.starred" @click="toggleStarred(message)">
           <i :class="message.starred ? 'pi pi-star-fill' : 'pi pi-star'" aria-hidden="true"></i>
         </button>
         <div>
@@ -23,34 +23,79 @@
           <p>{{ message.body }}</p>
           <small>{{ message.sender }} - <time :datetime="toIsoDateTime(message.sentAt)">{{ formatDateTime(message.sentAt, locale) }}</time></small>
         </div>
-        <pv-button v-if="!message.read" class="read-action" :label="$t('page.alerts.markRead')" text @click="communicationStore.markAsRead(message.id)" />
+        <pv-button v-if="!message.read" class="read-action" :label="$t('page.alerts.markRead')" text @click="markAsRead(message)" />
       </article>
     </div>
   </section>
 </template>
 
 <script setup>
-import { onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useCommunicationStore } from '../../application/communication.store.js';
+import { operationalAlerts } from '../../domain/model/operational-alerts.js';
+import { useInventoryStore } from '../../../inventory/application/inventory.store.js';
 import { useSearchFilter } from '../../../shared/application/use-search-filter.js';
 import { useIamStore } from '../../../iam/application/iam.store.js';
 import { formatDateTime, parseDateTime } from '../../../shared/domain/model/date-time.js';
 
 const communicationStore = useCommunicationStore();
 const iamStore = useIamStore();
-const filteredMessages = useSearchFilter(() => communicationStore.messages);
+const inventoryStore = useInventoryStore();
 const router = useRouter();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
+const inventoryReady = ref(false);
+const storageKey = `marketgo.inventory-alert-state.${iamStore.currentUser?.organizationId}.${iamStore.currentUser?.id}`;
+const readInventoryState = () => {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey)) ?? {};
+  } catch {
+    return {};
+  }
+};
+const inventoryState = ref(readInventoryState());
+const messages = computed(() => {
+  const alerts = inventoryReady.value
+    ? operationalAlerts(inventoryStore.items, [], t)
+    : [];
+  return [
+    ...alerts.map((alert) => ({ ...alert, ...inventoryState.value[alert.id], fromInventory: true })),
+    ...communicationStore.messages,
+  ];
+});
+const unreadCount = computed(() => messages.value.filter((message) => !message.read).length);
+const filteredMessages = useSearchFilter(() => messages.value);
+
+const saveInventoryState = (message, changes) => {
+  inventoryState.value = {
+    ...inventoryState.value,
+    [message.id]: { read: message.read, starred: message.starred, ...changes },
+  };
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(inventoryState.value));
+  } catch {
+    // The updated state remains available during this visit.
+  }
+};
+const markAsRead = (message) => message.fromInventory
+  ? saveInventoryState(message, { read: true })
+  : communicationStore.markAsRead(message.id);
+const toggleStarred = (message) => message.fromInventory
+  ? saveInventoryState(message, { starred: !message.starred })
+  : communicationStore.toggleStarred(message.id);
 const toIsoDateTime = (value) => parseDateTime(value)?.toISOString();
 const isHistorical = (value) => {
   const date = parseDateTime(value);
   return date && Date.now() - date.getTime() > 7 * 24 * 60 * 60 * 1000;
 };
 
-onMounted(() => {
-  communicationStore.fetchMessages(iamStore.isSupplier);
+onMounted(async () => {
+  await Promise.all([
+    communicationStore.fetchMessages(iamStore.isSupplier),
+    inventoryStore.fetchInventory(iamStore.isSupplier),
+  ]);
+  inventoryReady.value = !inventoryStore.error;
 });
 watch(locale, () => communicationStore.fetchMessages(iamStore.isSupplier));
 </script>
