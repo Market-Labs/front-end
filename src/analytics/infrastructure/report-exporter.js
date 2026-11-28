@@ -23,5 +23,22 @@ export const exportReportXlsx = async (report) => {
 
 export const exportReportPdf = async (report, element) => {
   const { default: html2pdf } = await import('html2pdf.js');
-  await html2pdf().set({ margin: 10, filename: filename(report, 'pdf'), html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }, pagebreak: { mode: ['css', 'legacy'] } }).from(element).save();
+  const printableReport = element.cloneNode(true);
+  const tableContainer = printableReport.querySelector('.report-table-scroll');
+  tableContainer.style.overflow = 'visible';
+  const table = tableContainer.querySelector('table');
+  table.style.tableLayout = 'fixed';
+  table.style.whiteSpace = 'normal';
+  for (const cell of table.querySelectorAll('th, td')) {
+    cell.style.overflowWrap = 'anywhere';
+    cell.style.wordBreak = 'break-word';
+  }
+
+  await html2pdf().set({
+    margin: 10,
+    filename: filename(report, 'pdf'),
+    html2canvas: { scale: 2 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+    pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' },
+  }).from(printableReport).save();
 };
