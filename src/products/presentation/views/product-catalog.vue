@@ -52,7 +52,7 @@
       <p v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</p>
       <template #footer>
         <pv-button :label="$t('common.cancel')" text @click="showDeleteDialog = false" />
-        <pv-button :label="$t('common.delete')" icon="pi pi-trash" severity="danger" :loading="productsStore.saving" @click="deleteProduct" />
+        <pv-button :label="$t('page.products.deleteProduct')" icon="pi pi-minus-circle" severity="danger" :loading="productsStore.saving" @click="deleteProduct" />
       </template>
     </pv-dialog>
 
@@ -74,7 +74,7 @@
         </footer>
         <div v-if="canWrite && product.organizationId === iamStore.currentUser?.organizationId" class="card-actions">
           <pv-button :label="$t('common.edit')" icon="pi pi-pencil" size="small" outlined @click="openEditForm(product)" />
-          <pv-button :label="$t('common.delete')" icon="pi pi-trash" size="small" severity="danger" text @click="confirmDelete(product)" />
+          <pv-button :label="$t('page.products.deleteProduct')" icon="pi pi-minus-circle" size="small" severity="danger" text @click="confirmDelete(product)" />
         </div>
       </article>
     </div>
@@ -173,7 +173,7 @@ const deleteProduct = async () => {
     await productsStore.deleteProduct(deletingProduct.value.id);
     showDeleteDialog.value = false;
   } catch {
-    deleteError.value = t('common.errorDeleting');
+    deleteError.value = t('common.errorSaving');
   }
 };
 

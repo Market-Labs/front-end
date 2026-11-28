@@ -60,7 +60,7 @@
       <p v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</p>
       <template #footer>
         <pv-button :label="$t('common.cancel')" text @click="showDeleteDialog = false" />
-        <pv-button :label="$t('common.delete')" icon="pi pi-trash" severity="danger" :loading="saving" @click="deactivateSupplier" />
+        <pv-button :label="$t('page.suppliers.deleteSupplier')" icon="pi pi-minus-circle" severity="danger" :loading="saving" @click="deactivateSupplier" />
       </template>
     </pv-dialog>
 
@@ -75,7 +75,7 @@
         </footer>
         <div v-if="canWrite && !supplier.registeredOnly" class="supplier-actions">
           <pv-button :label="$t('common.edit')" icon="pi pi-pencil" size="small" outlined @click="openEditForm(supplier)" />
-          <pv-button :label="$t('common.delete')" icon="pi pi-trash" size="small" severity="danger" text @click="confirmDelete(supplier)" />
+          <pv-button :label="$t('page.suppliers.deleteSupplier')" icon="pi pi-minus-circle" size="small" severity="danger" text @click="confirmDelete(supplier)" />
         </div>
       </article>
     </div>
@@ -152,7 +152,7 @@ const deactivateSupplier = async () => {
     showDeleteDialog.value = false;
     deletingSupplier.value = null;
   } catch {
-    deleteError.value = t('common.errorDeleting');
+    deleteError.value = t('common.errorSaving');
   } finally {
     saving.value = false;
   }

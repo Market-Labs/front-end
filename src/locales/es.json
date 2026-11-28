@@ -196,8 +196,8 @@
       "selectCategory": "Selecciona una categoría",
       "selectSupplier": "Selecciona un proveedor",
       "editProduct": "Editar producto",
-      "deleteProduct": "Eliminar producto",
-      "deleteConfirmation": "¿Eliminar {name}? Esta acción no se puede deshacer.",
+      "deleteProduct": "Retirar del catálogo",
+      "deleteConfirmation": "¿Retirar {name} del catálogo? Se conservará su historial.",
       "invalidForm": "Revisa los campos obligatorios e inténtalo de nuevo."
     },
     "requisition": {
@@ -245,7 +245,7 @@
       "linkedAccount": "Cuenta vinculada",
       "selectAccount": "Selecciona un proveedor registrado",
       "editSupplier": "Editar proveedor",
-      "deleteSupplier": "Eliminar proveedor",
+      "deleteSupplier": "Desactivar proveedor",
       "deleteConfirmation": "¿Quitar a {name} del directorio? Sus datos e historial se conservarán, pero no aparecerá en nuevas solicitudes.",
       "businessName": "Nombre comercial",
       "phone": "Teléfono",
@@ -273,6 +273,8 @@
       "description": "Gestiona los contactos de minimarkets con los que trabajas.",
       "newClient": "Nuevo cliente",
       "editClient": "Editar cliente",
+      "deactivate": "Desactivar cliente",
+      "confirmDeactivate": "¿Desactivar a {name}? Se conservará su historial y dejará de aparecer como contacto en nuevos envíos.",
       "examples": { "businessName": "Minimarket Verde Sur", "address": "Av. Principal 123", "district": "Distrito, ciudad" },
       "empty": "Aún no agregaste clientes.",
       "loadError": "No se pudieron cargar los clientes.",

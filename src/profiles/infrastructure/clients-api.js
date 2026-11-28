@@ -12,6 +12,10 @@ export class ClientsApi extends BaseApi {
     return response.data;
   }
 
+  async deactivate(id) {
+    await this.http.post(`${apiEndpoints.clients}/${encodeURIComponent(id)}/deactivate`);
+  }
+
   async update(id, payload) {
     const response = await this.http.patch(`${apiEndpoints.clients}/${encodeURIComponent(id)}`, payload);
     return response.data;

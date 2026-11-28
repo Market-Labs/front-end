@@ -18,6 +18,10 @@ export const useClientsStore = defineStore('clients', {
       this.clients.push(client);
       return client;
     },
+    async deactivateClient(id) {
+      await api.deactivate(id);
+      this.clients = this.clients.filter(client => client.id !== id);
+    },
     async updateClient(id, payload) {
       const client = await api.update(id, payload);
       this.clients = this.clients.map((entry) => entry.id === id ? client : entry);

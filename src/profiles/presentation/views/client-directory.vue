@@ -24,6 +24,15 @@
       </form>
     </pv-dialog>
 
+    <pv-dialog v-model:visible="showDeactivate" modal :header="$t('page.clients.deactivate')" :closable="!saving">
+      <p>{{ $t('page.clients.confirmDeactivate', { name: selectedClient?.businessName }) }}</p>
+      <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+      <template #footer>
+        <pv-button :label="$t('common.cancel')" text :disabled="saving" @click="showDeactivate = false" />
+        <pv-button :label="$t('page.clients.deactivate')" severity="danger" :loading="saving" @click="deactivateClient" />
+      </template>
+    </pv-dialog>
+
     <p v-if="clientsStore.error" class="load-error" role="alert">{{ $t('page.clients.loadError') }}</p>
     <p v-else-if="!clientsStore.loading && !visibleClients.length" class="empty-state">{{ $t('page.clients.empty') }}</p>
     <div class="clients-grid">
@@ -36,6 +45,7 @@
           <div><dt>{{ $t('page.profiles.zone') }}</dt><dd>{{ client.district }}</dd></div>
         </dl>
         <pv-button v-if="!client.registeredOnly" :label="$t('common.edit')" icon="pi pi-pencil" size="small" outlined @click="openEditForm(client)" />
+        <pv-button v-if="!client.registeredOnly" :label="$t('page.clients.deactivate')" icon="pi pi-minus-circle" size="small" severity="danger" text @click="confirmDeactivate(client)" />
       </article>
     </div>
   </section>
@@ -66,6 +76,26 @@ const editingId = ref(null);
 const saving = ref(false);
 const formError = ref('');
 const clientForm = reactive({ businessName: '', email: '', phone: '', address: '', district: '' });
+
+const showDeactivate = ref(false);
+const selectedClient = ref(null);
+const confirmDeactivate = (client) => {
+  selectedClient.value = client;
+  formError.value = '';
+  showDeactivate.value = true;
+};
+const deactivateClient = async () => {
+  if (saving.value || !selectedClient.value) return;
+  saving.value = true;
+  try {
+    await clientsStore.deactivateClient(selectedClient.value.id);
+    showDeactivate.value = false;
+  } catch {
+    formError.value = t('common.errorSaving');
+  } finally {
+    saving.value = false;
+  }
+};
 
 const openCreateForm = () => {
   editingId.value = null;

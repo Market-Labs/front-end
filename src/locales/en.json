@@ -196,8 +196,8 @@
       "selectCategory": "Select category",
       "selectSupplier": "Select a supplier",
       "editProduct": "Edit product",
-      "deleteProduct": "Delete product",
-      "deleteConfirmation": "Delete {name}? This action cannot be undone.",
+      "deleteProduct": "Withdraw from catalog",
+      "deleteConfirmation": "Withdraw {name} from the catalog? Its history will be preserved.",
       "invalidForm": "Check the required fields and try again."
     },
     "requisition": {
@@ -245,7 +245,7 @@
       "linkedAccount": "Linked account",
       "selectAccount": "Select a registered supplier",
       "editSupplier": "Edit supplier",
-      "deleteSupplier": "Remove supplier",
+      "deleteSupplier": "Deactivate supplier",
       "deleteConfirmation": "Remove {name} from the directory? Their data and history will be kept, but they will not appear in new requests.",
       "businessName": "Business name",
       "phone": "Phone",
@@ -273,6 +273,8 @@
       "description": "Manage the minimarket contacts you work with.",
       "newClient": "New client",
       "editClient": "Edit client",
+      "deactivate": "Deactivate client",
+      "confirmDeactivate": "Deactivate {name}? Its history will be preserved and this contact will no longer appear for new shipments.",
       "examples": { "businessName": "Green Market", "address": "123 Main Street", "district": "District, city" },
       "empty": "No clients added yet.",
       "loadError": "Could not load clients.",
