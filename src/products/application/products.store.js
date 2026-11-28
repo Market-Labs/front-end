@@ -4,18 +4,6 @@ import { useIamStore } from '../../iam/application/iam.store.js';
 
 const productsApi = new ProductsApi();
 
-const categoryPrefixes = Object.freeze({ Vegetales: 'VGT', Frutas: 'FRT', Lacteos: 'LCT', Organicos: 'ORG' });
-
-const nextProductId = (products, category) => {
-  const prefix = categoryPrefixes[category];
-  if (!prefix) throw new Error('invalid-category');
-  const max = products.reduce((highest, product) => {
-    const match = new RegExp(`^${prefix}-(\\d+)$`).exec(product.id);
-    return match ? Math.max(highest, Number(match[1])) : highest;
-  }, 0);
-  return `${prefix}-${String(max + 1).padStart(5, '0')}`;
-};
-
 export const useProductsStore = defineStore('products', {
   state: () => ({
     products: [],
@@ -23,9 +11,6 @@ export const useProductsStore = defineStore('products', {
     saving: false,
     error: null,
   }),
-  getters: {
-    nextIdForCategory: (state) => (category) => category ? nextProductId(state.products, category) : '',
-  },
   actions: {
     async fetchProducts() {
       this.loading = true;

@@ -57,7 +57,7 @@
 
     <pv-dialog v-model:visible="showWasteForm" modal :header="$t(iamStore.isSupplier ? 'page.inventory.registerWaste' : 'page.inventory.registerOutput')" :style="{ width: 'min(520px, calc(100vw - 32px))' }">
       <form class="entity-form" @submit.prevent="saveWaste">
-        <label>{{ $t('page.inventory.lot') }}<pv-select v-model="wasteForm.itemId" :options="inventoryStore.items.filter((item) => item.stock > 0)" option-label="productName" option-value="id" :placeholder="$t('page.inventory.selectLot')" /></label>
+        <label>{{ $t('page.inventory.lot') }}<pv-select v-model="wasteForm.itemId" :options="stockedLots" option-label="label" option-value="id" :placeholder="$t('page.inventory.selectLot')" /></label>
         <p v-if="selectedWasteItem" class="waste-lot">{{ selectedWasteItem.lotCode }} · {{ selectedWasteItem.stock }} {{ $t('page.inventory.units') }}</p>
         <label>{{ $t('common.quantity') }}<pv-input-text v-model="wasteForm.quantity" type="number" min="1" step="1" /></label>
         <label>{{ $t(iamStore.isSupplier ? 'page.inventory.wasteReason' : 'page.inventory.outputReason') }}<pv-select v-model="wasteForm.reason" :options="outputReasons" option-label="label" option-value="value" :placeholder="$t('page.inventory.selectReason')" /></label>
@@ -114,10 +114,12 @@ const savingOffer = ref(false);
 const offerError = ref('');
 const offerForm = reactive({ itemId: null, quantity: '', offerPrice: '', endDate: '' });
 const selectedOfferItem = computed(() => inventoryStore.items.find((item) => item.id === offerForm.itemId));
+const lotOption = (item) => ({ id: item.id, label: `${item.productName} · ${item.lotCode}` });
+const stockedLots = computed(() => inventoryStore.items.filter((item) => item.stock > 0).map(lotOption));
 const offerableLots = computed(() => inventoryStore.items.filter((item) => {
   const days = daysUntilExpiration(item.expirationDate);
   return Number(item.stock) > 0 && days !== null && days >= 0;
-}).map((item) => ({ id: item.id, label: `${item.productName} · ${item.lotCode}` })));
+}).map(lotOption));
 const activeOffers = (item) => (item.offers || []).filter((offer) => offer.status === 'active' && offer.endDate >= new Date().toISOString().slice(0, 10));
 const savingWaste = ref(false);
 const wasteError = ref('');

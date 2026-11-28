@@ -62,7 +62,7 @@
           <span>{{ product.category }}</span>
           <strong>{{ product.formattedPrice }}</strong>
         </div>
-        <small class="product-id">{{ product.id }}</small>
+        <small v-if="productCodes.has(product.id)" class="product-id">{{ productCodes.get(product.id) }}</small>
         <h3>{{ product.name }}</h3>
         <p>{{ product.description }}</p>
         <p class="supplier-name">{{ $t('common.supplier') }}: {{ supplierName(product.supplierId) }}</p>
@@ -100,12 +100,29 @@ const supplierName = (id) => suppliersStore.suppliers.find((supplier) => supplie
   || (id === iamStore.currentUser?.organizationId ? iamStore.currentUser?.organizationName : id) || '-';
 const visibleProducts = computed(() => productsStore.products.filter((product) =>
   product.organizationId === iamStore.currentUser?.organizationId));
+const categoryPrefixes = Object.freeze({ Vegetales: 'VEG', Frutas: 'FRU', Lacteos: 'LCT', Organicos: 'ORG' });
+const productCodes = computed(() => {
+  const counts = new Map();
+  const codes = new Map();
+  const products = [...visibleProducts.value].sort((a, b) => a.name.localeCompare(b.name, 'es') || a.id.localeCompare(b.id));
+  for (const product of products) {
+    const category = product.category?.normalize('NFD').replace(/\p{M}/gu, '');
+    const prefix = categoryPrefixes[category];
+    if (!prefix) continue;
+    const sequence = (counts.get(prefix) ?? 0) + 1;
+    counts.set(prefix, sequence);
+    codes.set(product.id, `${prefix}-${String(sequence).padStart(3, '0')}`);
+  }
+  return codes;
+});
+
 const stockForProduct = (product) => inventoryStore.loading || inventoryStore.error
   ? product.quantity
   : inventoryStore.items.filter((item) => item.productId === product.id)
     .reduce((total, item) => total + Number(item.stock || 0), 0);
 const filteredProducts = useSearchFilter(() => visibleProducts.value, [
-  'id', 'name', 'category', 'description', 'price', 'quantity',
+  'name', 'category', 'description', 'price', 'quantity',
+  (product) => productCodes.value.get(product.id),
   (product) => supplierName(product.supplierId),
   (product) => t(product.available ? 'page.products.available' : 'page.products.unavailable'),
 ]);
