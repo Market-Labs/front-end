@@ -57,7 +57,7 @@
     </pv-dialog>
 
     <div class="products-grid">
-      <article v-for="product in filteredProducts" :key="product.id">
+      <article v-for="{ product, expiration } in filteredCards" :key="product.id">
         <div class="card-top">
           <span>{{ product.category }}</span>
           <strong>{{ product.formattedPrice }}</strong>
@@ -66,6 +66,11 @@
         <h3>{{ product.name }}</h3>
         <p>{{ product.description }}</p>
         <p class="supplier-name">{{ $t('common.supplier') }}: {{ supplierName(product.supplierId) }}</p>
+        <p class="expiration-date">
+          {{ $t('common.expiration') }}:
+          <time v-if="expiration" :datetime="expiration">{{ expirationFormatter.format(new Date(expiration + 'T00:00:00Z')) }}</time>
+          <span v-else>–</span>
+        </p>
         <footer>
           <small v-if="product.quantity !== null">{{ stockForProduct(product) }} {{ $t('page.products.units') }}</small>
           <span :class="['status-badge', product.available ? 'status-approved' : 'status-rejected']">
@@ -89,13 +94,14 @@ import { useIamStore } from '../../../iam/application/iam.store.js';
 import { useSuppliersStore } from '../../../suppliers/application/suppliers.store.js';
 import { useInventoryStore } from '../../../inventory/application/inventory.store.js';
 import { useI18n } from 'vue-i18n';
+import { daysUntilExpiration } from '../../../inventory/domain/model/expiration-policy.js';
 
 const productsStore = useProductsStore();
 const iamStore = useIamStore();
 const canWrite = computed(() => iamStore.currentUser?.permissions.includes(iamStore.isSupplier ? 'products:write' : 'inventory:write'));
 const suppliersStore = useSuppliersStore();
 const inventoryStore = useInventoryStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const supplierName = (id) => suppliersStore.suppliers.find((supplier) => supplier.supplierOrganizationId === id || supplier.id === id)?.businessName
   || (id === iamStore.currentUser?.organizationId ? iamStore.currentUser?.organizationName : id) || '-';
 const visibleProducts = computed(() => productsStore.products.filter((product) =>
@@ -120,12 +126,31 @@ const stockForProduct = (product) => inventoryStore.loading || inventoryStore.er
   ? product.quantity
   : inventoryStore.items.filter((item) => item.productId === product.id)
     .reduce((total, item) => total + Number(item.stock || 0), 0);
-const filteredProducts = useSearchFilter(() => visibleProducts.value, [
+const expirationFormatter = computed(() => new Intl.DateTimeFormat(locale.value === 'es' ? 'es-PE' : 'en-US', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+}));
+const inventoryExpirations = computed(() => {
+  const dates = new Map();
+  for (const { productId, stock, expirationDate } of inventoryStore.items) {
+    if (!(Number(stock) > 0) || daysUntilExpiration(expirationDate) === null) continue;
+    const earliest = dates.get(productId);
+    if (!earliest || expirationDate < earliest) dates.set(productId, expirationDate);
+  }
+  return dates;
+});
+const displayedExpiration = (product) => inventoryExpirations.value.get(product.id)
+  ?? (daysUntilExpiration(product.expirationDate) !== null ? product.expirationDate : null);
+const matchingProducts = useSearchFilter(() => visibleProducts.value, [
   'name', 'category', 'description', 'price', 'quantity',
   (product) => productCodes.value.get(product.id),
   (product) => supplierName(product.supplierId),
   (product) => t(product.available ? 'page.products.available' : 'page.products.unavailable'),
+  displayedExpiration,
 ]);
+const filteredCards = computed(() => matchingProducts.value.map((product) => ({
+  product, expiration: displayedExpiration(product),
+})));
 const showProductForm = ref(false);
 const showDeleteDialog = ref(false);
 const editingId = ref(null);
@@ -270,7 +295,7 @@ footer {
   font-weight: 950;
 }
 .product-id { color: #526780; font-size: 12px; font-weight: 800; }
-.supplier-name { margin: 0; }
+.supplier-name, .expiration-date { margin: 0; }
 .card-actions { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid #d9e5f6; padding-top: 10px; }
 .form-error { color: #bc2d2d; font-weight: 700; margin: 0; }
 .read-only-value { background: #eff3fa; border: 1px solid #d9e5f6; border-radius: 8px; color: #023192; min-height: 42px; padding: 10px 12px; }
